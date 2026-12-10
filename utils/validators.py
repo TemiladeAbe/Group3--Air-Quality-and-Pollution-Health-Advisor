@@ -1,5 +1,5 @@
 import re
-
+from datetime import datetime
 
 class ValidationError(Exception):
     """Raised when the user's input is not acceptable."""
@@ -40,3 +40,29 @@ def validate_location_input(text):
     if not LOCATION_RE.match(cleaned):
         raise ValidationError("That doesn't look like a place name or coordinates.")
     return "name", cleaned
+
+
+
+NUMBER_RE = re.compile(r"[+-]?\d+(?:\.\d+)?")
+DATETIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?$")
+
+
+def extract_number(value):
+    """Return the first number in value as a float, or None."""
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    match = NUMBER_RE.search(str(value))
+    return float(match.group()) if match else None
+
+
+def parse_datetime(text):
+    """Return a datetime for YYYY-MM-DD, with an optional HH:MM."""
+    cleaned = text.strip()
+    if not DATETIME_RE.match(cleaned):
+        raise ValidationError("Use YYYY-MM-DD or YYYY-MM-DD HH:MM.")
+    try:
+        return datetime.fromisoformat(cleaned)
+    except ValueError:
+        raise ValidationError("That date or time does not exist.")

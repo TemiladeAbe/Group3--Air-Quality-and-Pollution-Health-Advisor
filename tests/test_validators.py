@@ -1,5 +1,13 @@
+from datetime import datetime
+
 import pytest
-from utils.validators import ValidationError, parse_coordinates, validate_location_input
+from utils.validators import (
+    ValidationError,
+    extract_number,
+    parse_coordinates,
+    parse_datetime,
+    validate_location_input,
+)
 
 def test_valid_coordinates():
     assert parse_coordinates("9.07, 7.40") == (9.07, 7.40)
@@ -29,3 +37,20 @@ def test_coordinates_are_detected():
 def test_invalid_input(bad):
     with pytest.raises(ValidationError):
         validate_location_input(bad)
+
+
+
+def test_extract_number():
+    assert extract_number("35.2 µg/m³") == 35.2
+    assert extract_number("n/a") is None
+    assert extract_number(None) is None
+
+
+def test_valid_datetime():
+    assert parse_datetime("2026-11-03 14:00") == datetime(2026, 11, 3, 14, 0)
+
+
+@pytest.mark.parametrize("bad", ["02/11/2026", "2026-13-40"])
+def test_bad_datetime(bad):
+    with pytest.raises(ValidationError):
+        parse_datetime(bad)
