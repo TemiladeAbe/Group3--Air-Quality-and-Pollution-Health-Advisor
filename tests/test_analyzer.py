@@ -48,3 +48,8 @@ def test_fallback_pollutant():
     r = SimpleNamespace(aqi=90, pm2_5=5.0, pm10=10.0, ozone=20.0, no2=60.0)
     text = fallback_summary(r, "General public", (None, None, None))
     assert "nitrogen dioxide" in text
+
+def test_activity_is_text():
+    r = SimpleNamespace(aqi=30, pm2_5=5.0, pm10=10.0, ozone=40.0, no2=10.0)
+    advice = HealthRiskAnalyzer().protective_advice(r, "General public")
+    assert isinstance(advice["Activity"], str)

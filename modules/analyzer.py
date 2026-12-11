@@ -94,7 +94,7 @@ class HealthRiskAnalyzer:
             "Caution": "Keep outdoor activity light and take breaks.",
             "Avoid": "Stay indoors and skip outdoor exercise.",
             "Unknown": "No data, so check again later.",
-        }    
+        }[level]
                                 
 
         return {"Mask": mask, "Windows": windows, "Indoor air": indoor, "Activity": activity}   
@@ -149,7 +149,7 @@ def fallback_summary(reading, group, cleanest):
     verdict = analyzer.outdoor_verdict(reading.aqi, group)
     advice = analyzer.protective_advice(reading, group)
     dominant = analyzer.dominant_pollutant(reading)
-    best, worst, window = cleanest
+    window = cleanest[2]
 
     parts = [f"The air quality index is {reading.aqi:.0f} ({label}).", verdict.message]
     if dominant is not None:
@@ -160,7 +160,7 @@ def fallback_summary(reading, group, cleanest):
     parts.append(advice["Mask"])   
     parts.append(advice["Windows"]) 
         
-    return" ".join(parts)
+    return " ".join(parts)
 
 
 
