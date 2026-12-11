@@ -131,3 +131,37 @@ def cleanest_windows(hourly, now_text):
             best_window = (t1, t2, avg)
 
     return best, worst, best_window
+
+def format_window(window):
+    if window is None:
+        return "No clean window found"
+    t1, t2, avg = window
+    # the window covers two hours, so it ends an hour after t2
+    end = t2 + timedelta(hours=1)
+    return f"{t1:%H:%M} to {end:%H:%M} (average AQI {avg:.0f})"
+
+def fallback_summary(reading, group, cleanest):
+    analyzer = HealthRiskAnalyzer()
+    if reading.aqi is None:
+        return "No air quality data is available right now, so no summary can be given."
+
+    label, _= analyzer.band(reading.aqi)
+    verdict = analyzer.outdoor_verdict(reading.aqi, group)
+    advice = analyzer.protective_advice(reading, group)
+    dominant = analyzer.dominant_pollutant(reading)
+    best, worst, window = cleanest
+
+    parts = [f"The air quality index is {reading.aqi:.0f} ({label}).", verdict.message]
+    if dominant is not None:
+        names = {"pm2_5": "PM2.5", "pm10": "PM10", "ozone": "ozone", "no2": "nitrogen dioxide"}
+        parts.append(f"The main pollutant is {names[dominant]}.")
+    if window is not None:
+        parts.append("The cleanest time is " + format_window(window) + ".")
+    parts.append(advice["Mask"])   
+    parts.append(advice["Windows"]) 
+        
+    return" ".join(parts)
+
+
+
+

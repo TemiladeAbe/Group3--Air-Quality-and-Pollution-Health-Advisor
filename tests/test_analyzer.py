@@ -1,4 +1,4 @@
-from modules.analyzer import HealthRiskAnalyzer, cleanest_windows 
+from modules.analyzer import HealthRiskAnalyzer, cleanest_windows, format_window, fallback_summary
 from types import SimpleNamespace
 
 def test_aqi_80():
@@ -32,3 +32,19 @@ def test_cleanest_windows():
     assert worst[1].aqi == 120
     assert window[0].hour == 17
     assert window[2] == 75
+
+def test_format_window_none():
+    assert format_window(None) == "No clean window found"
+
+def test_fallback_no_aqi():
+    r = SimpleNamespace(aqi=None, pm2_5=None, pm10=None, no2=None)
+    assert "No air quality data" in fallback_summary(r, "Children", (None, None, None))
+
+def test_fallback_mentions_n95():
+    r = SimpleNamespace(aqi=180, pm2_5=90.0, pm10=100.0, ozone=40.0, no2=20.0)
+    text = fallback_summary(r, "General public", (None, None, None))
+    assert "N95" in text
+def test_fallback_pollutant():
+    r = SimpleNamespace(aqi=90, pm2_5=5.0, pm10=10.0, ozone=20.0, no2=60.0)
+    text = fallback_summary(r, "General public", (None, None, None))
+    assert "nitrogen dioxide" in text
