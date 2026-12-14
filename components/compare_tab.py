@@ -1,8 +1,10 @@
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
-from modules.compare import compute_comparison_sentence
+from modules.compare import compute_comparison_sentence, hourly_series
 
 
 class CompareTab(ttk.Frame):
@@ -28,6 +30,10 @@ class CompareTab(ttk.Frame):
         self.tree.heading("p1", text="Place 1")
         self.tree.heading("p2", text="Place 2")
         self.tree.grid(row=2, column=0, columnspan=5)
+        self.figure = Figure(figsize=(7, 3), dpi=100)
+        self.ax = self.figure.add_subplot(111)
+        self.canvas = FigureCanvasTkAgg(self.figure, master=self)
+        self.canvas.get_tk_widget().grid(row=3, column=0, columnspan=5, sticky="nsew")
     def _run_compare(self):
         place1 = self.loc1_var.get().strip()
         place2 = self.loc2_var.get().strip()
@@ -73,7 +79,37 @@ class CompareTab(ttk.Frame):
                 "—" if v2 is None else v2))
         for label, key in [("Category", "category"), ("Verdict", "verdict")]:
             self.tree.insert("", "end", values=(label,
-                data1. get(key, "-"), data2.get(key, "-")))                                    
+                data1.get(key, "—"), data2.get(key, "—")))
 
         self.summary_var.set(compute_comparison_sentence(
             data1["name"], r1.aqi, data2["name"], r2.aqi))
+
+        self._draw_chart(data1["name"], data1.get("hourly"),
+                         data2["name"], data2.get("hourly"))
+
+    def _draw_chart(self, name1, hourly1, name2, hourly2):
+        self.ax.clear()
+        self.ax.set_title("Hourly AQI forecast")
+        self.ax.set_xlabel("Hour")
+        self.ax.set_ylabel("AQI")
+
+        labels1, y1 = hourly_series(hourly1)
+        labels2, y2 = hourly_series(hourly2)
+
+        if y1:
+            self.ax.plot(range(len(y1)), y1, marker="o", label=name1)
+        if y2:
+            self.ax.plot(range(len(y2)), y2, marker="s", label=name2)
+
+        labels = labels1 if len(labels1) >= len(labels2) else labels2
+        if labels:
+            step = max(1, len(labels) // 8)
+            self.ax.set_xticks(range(0, len(labels), step))
+            self.ax.set_xticklabels(labels[::step], rotation=45)
+        if y1 or y2:
+            self.ax.legend()
+
+        self.figure.tight_layout()
+        self.canvas.draw()                                        
+
+       
