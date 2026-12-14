@@ -1,3 +1,4 @@
+import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -16,7 +17,8 @@ class CompareTab(ttk.Frame):
         ttk.Entry(self, textvariable=self.loc1_var).grid(row=0, column=1)
         ttk.Label(self, text="Place 2:").grid(row=0, column=2)
         ttk.Entry(self, textvariable=self.loc2_var).grid(row=0, column=3)
-        ttk.Button(self, text="Compare", command=self._run_compare).grid(row=0, column=4)
+        self.compare_btn = ttk.Button(self, text="Compare", command=self._run_compare)
+        self.compare_btn.grid(row=0, column=4)
 
         self.summary_var = tk.StringVar(value="Enter two places and click Compare.")
         ttk.Label(self, textvariable=self.summary_var).grid(row=1, column=0, columnspan=5)
@@ -33,9 +35,27 @@ class CompareTab(ttk.Frame):
             messagebox.showwarning("Missing input", "Please enter both places.")
             return
         group = "General public"
-        data1 = self.fetch_location_data(place1, group)
-        data2 = self.fetch_location_data(place2, group)
-        self.render_comparison(data1, data2)
+        self.compare_btn.configure(state="disabled", text="Comparing...")
+
+        def _worker():
+            data1 = data2 = None
+            error = None
+            try:
+                data1 = self.fetch_location_data(place1, group)
+                data2 = self.fetch_location_data(place2, group)
+            except Exception as exc:
+                error = str(exc) or "Could not compare these places."
+
+            def _done():
+                self.compare_btn.configure(state= "normal", text="Compare")
+                if error:
+                    messagebox.showerror("Comparison problem", error)
+                else:
+                    self.render_comparison(data1, data2)
+
+            self.after(0, _done)
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def render_comparison(self, data1, data2):
         r1, r2 = data1["reading"], data2["reading"]
