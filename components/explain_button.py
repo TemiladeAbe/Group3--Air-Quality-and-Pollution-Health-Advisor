@@ -27,12 +27,16 @@ def attach_explain_button(parent, root, advisor, get_context, on_display_result,
                 try:
                     text = fallback_summary(ctx["reading"], ctx["group"], ctx.get("cleanest"))
                 except Exception:
-                    text = "An explanation is not available right now"      
+                    text = "An explanation is not available right now."      
             def _finish():
                 explain_btn.configure(state="normal", text="Explain with AI")
                 if warning:
                     messagebox.showwarning("AI explanation unavailable", f"{warning}\n\nShowing the built-in explanation instead.")
                 on_display_result(text)
+                try:
+                    save_advisory(ctx["reading"].location, ctx["group"], text, source)
+                except Exception:
+                    messagebox.showwarning("Not saved", "The explanation could not be saved to history.")    
             root.after(0, _finish)   
         threading.Thread(target=_worker, daemon=True).start()                               
 
