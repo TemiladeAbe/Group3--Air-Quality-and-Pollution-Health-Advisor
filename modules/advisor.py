@@ -1,8 +1,7 @@
 import os
-
 import requests
-
-class AdvisorError(Exception):
+from modules.air_quality import AirQualityError 
+class AdvisorError(AirQualityError):
     """Raised when the AI explanation cannot be produced"""
 
 GEMINI_URL =(
