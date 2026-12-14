@@ -1,8 +1,6 @@
 import threading
 import tkinter as tk
 from tkinter import ttk, messagebox
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from matplotlib.figure import Figure
 
 from modules.compare import compute_comparison_sentence, hourly_series
 
@@ -30,10 +28,8 @@ class CompareTab(ttk.Frame):
         self.tree.heading("p1", text="Place 1")
         self.tree.heading("p2", text="Place 2")
         self.tree.grid(row=2, column=0, columnspan=5)
-        self.figure = Figure(figsize=(7, 3), dpi=100)
-        self.ax = self.figure.add_subplot(111)
-        self.canvas = FigureCanvasTkAgg(self.figure, master=self)
-        self.canvas.get_tk_widget().grid(row=3, column=0, columnspan=5, sticky="nsew")
+        self.chart = tk.Canvas(self, width=700, height=280, bg="white", highlightthickness=1, highlightbackground="#999")
+        self.chart.grid(row=3, column=0, columnspan=5, sticky="nsew")
     def _run_compare(self):
         place1 = self.loc1_var.get().strip()
         place2 = self.loc2_var.get().strip()
@@ -87,29 +83,58 @@ class CompareTab(ttk.Frame):
         self._draw_chart(data1["name"], data1.get("hourly"),
                          data2["name"], data2.get("hourly"))
 
+    CHART_W, CHART_H = 700, 240
+    PAD_L, PAD_R, PAD_T, PAD_B = 50, 20, 30, 40
+
     def _draw_chart(self, name1, hourly1, name2, hourly2):
-        self.ax.clear()
-        self.ax.set_title("Hourly AQI forecast")
-        self.ax.set_xlabel("Hour")
-        self.ax.set_ylabel("AQI")
+        c = self.chart
+        c.delete("all")
+        c.create_text(self.CHART_W / 2, 12, text="Hourly AQI forecast",
+                      font=("TkDefaultFont", 10, "bold"))
 
         labels1, y1 = hourly_series(hourly1)
         labels2, y2 = hourly_series(hourly2)
+        all_values = y1 + y2
+        if not all_values:
+            c.create_text(self.CHART_W / 2, self.CHART_H / 2,
+                          text="No forecast data available")
+            return
 
-        if y1:
-            self.ax.plot(range(len(y1)), y1, marker="o", label=name1)
-        if y2:
-            self.ax.plot(range(len(y2)), y2, marker="s", label=name2)
+        lo, hi = min(all_values), max(all_values)
+        if hi == lo:
+            hi = lo + 1          # a flat line must not divide by zero
+
+        left, right = self.PAD_L, self.CHART_W - self.PAD_R
+        top, bottom = self.PAD_T, self.CHART_H - self.PAD_B
+        n = max(len(y1), len(y2))
+
+        def x_for(i):
+            return left if n == 1 else left + (right - left) * i / (n - 1)
+
+        def y_for(v):
+            return bottom - (bottom - top) * (v - lo) / (hi - lo)
+
+        c.create_line(left, top, left, bottom)        # y axis
+        c.create_line(left, bottom, right, bottom)    # x axis
+        for v in (lo, (lo + hi) / 2, hi):
+            c.create_text(left - 6, y_for(v), text=f"{v:.0f}", anchor="e")
+            colours = ("#1f77b4", "#e07b00")
+        for series, colour in ((y1, colours[0]), (y2, colours[1])):
+            points = []
+            for i, v in enumerate(series):
+                points.extend([x_for(i), y_for(v)])
+            if len(series) >= 2:
+                c.create_line(*points, fill=colour, width=2)
+            for i, v in enumerate(series):
+                x, y = x_for(i), y_for(v)
+                c.create_oval(x - 3, y - 3, x + 3, y + 3, fill=colour, outline=colour)
 
         labels = labels1 if len(labels1) >= len(labels2) else labels2
-        if labels:
-            step = max(1, len(labels) // 8)
-            self.ax.set_xticks(range(0, len(labels), step))
-            self.ax.set_xticklabels(labels[::step], rotation=45)
-        if y1 or y2:
-            self.ax.legend()
+        step = max(1, len(labels) // 8)
+        for i in range(0, len(labels), step):
+            c.create_text(x_for(i), bottom + 14, text=labels[i], angle=45)
 
-        self.figure.tight_layout()
-        self.canvas.draw()                                        
-
-       
+        for k, (name, colour) in enumerate(((name1, colours[0]), (name2, colours[1]))):
+            x0 = 12 + k * 130
+            c.create_rectangle(x0, 7, x0 + 10, 17, fill=colour, outline=colour)
+            c.create_text(x0 + 14, 12, text=name, anchor="w")
