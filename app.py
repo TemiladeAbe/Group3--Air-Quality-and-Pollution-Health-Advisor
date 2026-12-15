@@ -1,23 +1,25 @@
-import threading
+﻿import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
-from modules.storage import LocationHistoryStore
+
 from components.analysis_ui import AnalysisFrame
-from components.history_ui import TrendsTab
 from components.forecast_ui import ForecastPanel
+from components.history_ui import TrendsTab
 from modules.air_quality import (
     AirQualityClient,
     AirQualityError,
     LocationUnavailableError,
     NetworkError,
 )
+from modules.storage import LocationHistoryStore, StorageError
 from utils.validators import ValidationError
 
 
 class CheckFrame(ttk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, on_result=None):
         super().__init__(parent, padding=12)
         self.client = AirQualityClient()
+        self.on_result = on_result  # called after every successful search
         self.current = None  # latest reading, for other features to use
         self.hourly = []
         self.columnconfigure(1, weight=1)
@@ -64,6 +66,8 @@ class CheckFrame(ttk.Frame):
                  f"   as of {when}"
         )
         self.forecast.show(current, hourly)
+        if self.on_result:
+            self.on_result(place, current, hourly)
 
     def show_error(self, error):
         self.button.config(state="normal")
@@ -85,12 +89,32 @@ class App(tk.Tk):
         super().__init__()
         self.title("Air Quality Advisor")
         self.geometry("900x650")
+        self.store = LocationHistoryStore()
+
         notebook = ttk.Notebook(self)
         notebook.pack(fill="both", expand=True)
-        notebook.add(CheckFrame(notebook), text="Check")
-        self.store = LocationHistoryStore()
-        notebook.add(AnalysisFrame(notebook), text="Analysis")
-        notebook.add(TrendsTab(notebook, self.store), text="Trends")
+
+        self.check = CheckFrame(notebook, self.on_result)
+        self.analysis = AnalysisFrame(notebook)
+        self.trends = TrendsTab(notebook, self.store)
+        notebook.add(self.check, text="Check")
+        notebook.add(self.analysis, text="Analysis")
+        notebook.add(self.trends, text="Trends")
+
+        # refresh the location list whenever the user opens a tab
+        notebook.bind("<<NotebookTabChanged>>", lambda e: self.trends.refresh_locations())
+
+    def on_result(self, place, current, hourly):
+        """After each search: feed Analysis, then save the reading to history."""
+        try:
+            self.analysis.show(current, hourly)
+        except Exception as error:
+            messagebox.showwarning("Analysis unavailable", str(error))
+        try:
+            self.store.add_reading(current.location, current.to_dict())
+        except StorageError as error:
+            messagebox.showwarning("History not saved", str(error))
+        self.trends.refresh_locations()
 
 
 if __name__ == "__main__":
