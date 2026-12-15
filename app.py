@@ -3,6 +3,8 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from components.compare_tab import CompareTab
 from datetime import datetime
+from dotenv import load_dotenv
+load_dotenv()
 from dataclasses import asdict, is_dataclass
 from modules.storage import LocationHistoryStore
 from components.analysis_ui import AnalysisFrame
@@ -99,13 +101,28 @@ class App(tk.Tk):
         notebook = ttk.Notebook(self)
         notebook.pack(fill="both", expand=True)
 
+        self.check = CheckFrame(notebook, self.on_result)
         self.analysis = AnalysisFrame(notebook)
-        self.check = CheckFrame(notebook, on_result=self.handle_result)
+        self.trends = TrendsTab(notebook, self.store)
         notebook.add(self.check, text="Check")
         notebook.add(self.analysis, text="Analysis")
         notebook.add(CompareTab(notebook, self.fetch_location_data), text="Compare")
-        notebook.add(TrendsTab(notebook, self.store), text="Trends")
+        notebook.add(self.trends, text="Trends")
 
+        # refresh the location list whenever the user opens a tab
+        notebook.bind("<<NotebookTabChanged>>", lambda e: self.trends.refresh_locations())
+
+    def on_result(self, place, current, hourly):
+        """After each search: feed Analysis, then save the reading to history."""
+        try:
+            self.analysis.show(current, hourly)
+        except Exception as error:
+            messagebox.showwarning("Analysis unavailable", str(error))
+        try:
+            self.store.add_reading(current.location, current.to_dict())
+        except StorageError as error:
+            messagebox.showwarning("History not saved", str(error))
+        self.trends.refresh_locations()
 
     def fetch_location_data(self, text, group):
         place = self.client.resolve(text)
