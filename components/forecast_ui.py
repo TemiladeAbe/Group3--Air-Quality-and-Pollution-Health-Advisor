@@ -2,10 +2,6 @@ import tkinter as tk
 from datetime import datetime
 from tkinter import ttk
 
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from matplotlib.dates import DateFormatter
-from matplotlib.figure import Figure
-
 # US AQI bands: (highest value in the band, category, colour)
 AQI_BANDS = [
     (50, "Good", "#2e9e4f"),
@@ -18,10 +14,16 @@ AQI_BANDS = [
 
 POLLUTANTS = [("pm2_5", "PM2.5"), ("pm10", "PM10"), ("ozone", "Ozone"), ("no2", "NO₂")]
 
+LINE_COLOURS = {
+    "pm2_5": "#1f77b4", "pm10": "#ff7f0e", "ozone": "#2ca02c", "no2": "#d62728",
+}
+
 PRETTY = {
     "aqi": "AQI", "pm2_5": "PM2.5", "pm10": "PM10",
     "ozone": "Ozone", "no2": "NO₂", "so2": "SO₂", "co": "CO",
 }
+
+PAD_L, PAD_R = 52, 16
 
 
 def aqi_category(aqi):
@@ -31,6 +33,7 @@ def aqi_category(aqi):
     for limit, name, colour in AQI_BANDS:
         if aqi <= limit:
             return name, colour
+    return "Hazardous", "#7a1f2e"    
 
 
 def fmt(value):
@@ -39,11 +42,8 @@ def fmt(value):
 
 
 def _series(readings, field):
-    # None becomes nan, so matplotlib leaves a gap instead of crashing
-    return [
-        getattr(r, field) if getattr(r, field) is not None else float("nan")
-        for r in readings
-    ]
+    # missing values stay None, so the line is drawn with a gap
+    return [getattr(r, field) for r in readings]
 
 
 class ForecastPanel(ttk.Frame):
@@ -82,9 +82,9 @@ class ForecastPanel(ttk.Frame):
             variable=self.show_pollutants, command=self.draw_charts,
         ).grid(row=3, column=0, sticky="w")
 
-        self.figure = Figure(figsize=(7, 3.4), dpi=100)
-        self.canvas = FigureCanvasTkAgg(self.figure, master=self)
-        self.canvas.get_tk_widget().grid(row=4, column=0, sticky="nsew")
+        self.canvas = tk.Canvas(self, bg="white", highlightthickness=0, height=300)
+        self.canvas.grid(row=4, column=0, sticky="nsew")
+        self.canvas.bind("<Configure>", lambda event: self.draw_charts())
 
     def show(self, current, hourly):
         category, colour = aqi_category(current.aqi)
@@ -105,30 +105,97 @@ class ForecastPanel(ttk.Frame):
         self.draw_charts()
 
     def draw_charts(self):
-        self.figure.clear()
+        c = self.canvas
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        if w < 50 or h < 50:
+            return  # window not laid out yet
         if not self.hourly:
-            self.figure.text(0.5, 0.5, "No forecast data", ha="center")
-            self.canvas.draw_idle()
+            c.create_text(w / 2, h / 2, text="No forecast data")
             return
 
         times = [datetime.fromisoformat(r.timestamp) for r in self.hourly]
-        count = 2 if self.show_pollutants.get() else 1
-        axes = self.figure.subplots(count, 1, sharex=True, squeeze=False)[:, 0]
+        panels = [("Hourly AQI forecast", [("AQI", "aqi", "#8a3fa0")])]
+        if self.show_pollutants.get():
+            panels.append((
+                "Pollutant forecasts (µg/m³)",
+                [(name, field, LINE_COLOURS[field]) for field, name in POLLUTANTS],
+            ))
 
-        axes[0].plot(times, _series(self.hourly, "aqi"), color="#8a3fa0")
-        axes[0].set_title("Hourly AQI forecast", fontsize=10)
-        axes[0].set_ylabel("AQI")
-        axes[0].grid(alpha=0.3)
+        band = h / len(panels)
+        for i, (title, lines) in enumerate(panels):
+            self._draw_panel(times, title, lines, i * band, (i + 1) * band,
+                             w, i == len(panels) - 1)
 
-        if count == 2:
-            for field, name in POLLUTANTS:
-                axes[1].plot(times, _series(self.hourly, field), label=name)
-            axes[1].set_title("Pollutant forecasts", fontsize=10)
-            axes[1].set_ylabel("µg/m³")
-            axes[1].legend(fontsize=8, ncol=4)
-            axes[1].grid(alpha=0.3)
+    def _draw_panel(self, times, title, lines, y0, y1, w, is_last):
+        c = self.canvas
+        left, right = PAD_L, w - PAD_R
+        top = y0 + 26
+        bottom = y1 - (36 if is_last else 10)
+        if bottom - top < 30:
+            return
 
-        axes[-1].xaxis.set_major_formatter(DateFormatter("%a %H:%M"))
-        axes[-1].tick_params(axis="x", labelrotation=30, labelsize=8)
-        self.figure.tight_layout()
-        self.canvas.draw_idle()
+        data = [(label, _series(self.hourly, field), colour)
+                for label, field, colour in lines]
+        values = [v for _, series, _ in data for v in series if v is not None]
+        c.create_text(w / 2, y0 + 12, text=title, font=("Segoe UI", 10, "bold"))
+        if not values:
+            c.create_text(w / 2, (top + bottom) / 2, text="No data")
+            return
+
+        lo, hi = min(values), max(values)
+        if hi == lo:
+            hi = lo + 1
+        pad = (hi - lo) * 0.08
+        lo, hi = lo - pad, hi + pad
+
+        t0 = times[0]
+        span = (times[-1] - t0).total_seconds() or 1
+
+        def x_for(t):
+            return left + (right - left) * (t - t0).total_seconds() / span
+
+        def y_for(v):
+            return bottom - (bottom - top) * (v - lo) / (hi - lo)
+
+        # horizontal grid lines with value labels
+        for k in range(5):
+            v = lo + (hi - lo) * k / 4
+            y = y_for(v)
+            c.create_line(left, y, right, y, fill="#e3e3e3")
+            label = f"{v:.0f}" if hi - lo >= 5 else f"{v:.1f}"
+            c.create_text(left - 6, y, text=label, anchor="e", font=("Segoe UI", 8))
+
+        # vertical grid lines every 12 hours, time labels on the bottom panel
+        for t in times:
+            if t.hour % 12 == 0 and t.minute == 0:
+                x = x_for(t)
+                c.create_line(x, top, x, bottom, fill="#e3e3e3")
+                if is_last:
+                    c.create_text(x, bottom + 6, text=t.strftime("%a %H:%M"),
+                                  anchor="n", font=("Segoe UI", 8))
+
+        c.create_rectangle(left, top, right, bottom, outline="#888")
+
+        # data lines, broken wherever a value is missing
+        for label, series, colour in data:
+            run = []
+            for t, v in zip(times, series):
+                if v is None:
+                    if len(run) >= 4:
+                        c.create_line(*run, fill=colour, width=2)
+                    run = []
+                else:
+                    run += [x_for(t), y_for(v)]
+            if len(run) >= 4:
+                c.create_line(*run, fill=colour, width=2)
+
+        # legend for the multi-line panel
+        if len(data) > 1:
+            x = left + 8
+            for label, _, colour in data:
+                c.create_rectangle(x, top + 6, x + 10, top + 14,
+                                   fill=colour, outline=colour)
+                c.create_text(x + 14, top + 10, text=label, anchor="w",
+                              font=("Segoe UI", 8))
+                x += 70
