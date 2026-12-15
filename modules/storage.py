@@ -56,10 +56,14 @@ class LocationHistoryStore:
         self.data["readings"].append(entry)
         self.save()
 
-    def get_readings(self, location=None):
-        if location is None:
-            return list(self.data["readings"])
-        return [r for r in self.data["readings"] if r["location"] == location]
+    def get_readings(self, location=None, since=None):
+        readings = list(self.data["readings"])
+        if location is not None:
+            readings = [r for r in readings if r["location"] == location]
+        if since is not None:
+            readings = [r for r in readings
+                    if datetime.fromisoformat(r["time"]) >= since]
+        return readings
 
     def location_names(self):
         names = {r["location"] for r in self.data["readings"]}

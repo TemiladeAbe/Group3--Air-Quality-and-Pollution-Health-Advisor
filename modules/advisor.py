@@ -1,15 +1,17 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
 import requests
 from modules.air_quality import AirQualityError 
 class AdvisorError(AirQualityError):
     """Raised when the AI explanation cannot be produced"""
 
 GEMINI_URL =(
-    "https://generativelanguage.goggleapis.com/v1beta/models/{model}:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )    
 
 class GeminiAdvisor:
-    def __init__(self, api_key=None, model="gemini-2.5-flash", timeout=20):
+    def __init__(self, api_key=None, model="gemini-flash-lite-latest", timeout=60):
         #Argument wins: otherwise read the environment variable.
         self.api_key= (api_key or os.environ.get("GEMINI_API_KEY", "")).strip()
         self.model = model

@@ -1,7 +1,10 @@
 ﻿import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
-
+from components.compare_tab import CompareTab
+from datetime import datetime
+from dataclasses import asdict, is_dataclass
+from modules.storage import LocationHistoryStore
 from components.analysis_ui import AnalysisFrame
 from components.forecast_ui import ForecastPanel
 from components.history_ui import TrendsTab
@@ -18,6 +21,7 @@ from utils.validators import ValidationError
 class CheckFrame(ttk.Frame):
     def __init__(self, parent, on_result=None):
         super().__init__(parent, padding=12)
+        self.on_result=on_result
         self.client = AirQualityClient()
         self.on_result = on_result  # called after every successful search
         self.current = None  # latest reading, for other features to use
@@ -90,31 +94,23 @@ class App(tk.Tk):
         self.title("Air Quality Advisor")
         self.geometry("900x650")
         self.store = LocationHistoryStore()
+        self.client = AirQualityClient()
 
         notebook = ttk.Notebook(self)
         notebook.pack(fill="both", expand=True)
 
-        self.check = CheckFrame(notebook, self.on_result)
         self.analysis = AnalysisFrame(notebook)
-        self.trends = TrendsTab(notebook, self.store)
+        self.check = CheckFrame(notebook, on_result=self.handle_result)
         notebook.add(self.check, text="Check")
         notebook.add(self.analysis, text="Analysis")
-        notebook.add(self.trends, text="Trends")
+        notebook.add(CompareTab(notebook, self.fetch_location_data), text="Compare")
+        notebook.add(TrendsTab(notebook, self.store), text="Trends")
 
-        # refresh the location list whenever the user opens a tab
-        notebook.bind("<<NotebookTabChanged>>", lambda e: self.trends.refresh_locations())
 
-    def on_result(self, place, current, hourly):
-        """After each search: feed Analysis, then save the reading to history."""
-        try:
-            self.analysis.show(current, hourly)
-        except Exception as error:
-            messagebox.showwarning("Analysis unavailable", str(error))
-        try:
-            self.store.add_reading(current.location, current.to_dict())
-        except StorageError as error:
-            messagebox.showwarning("History not saved", str(error))
-        self.trends.refresh_locations()
+    def fetch_location_data(self, text, group):
+        place = self.client.resolve(text)
+        current, hourly = self.client.fetch(place)
+        return {"name": place.name, "reading": current, "hourly": hourly}
 
 
 if __name__ == "__main__":
