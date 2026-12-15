@@ -51,7 +51,7 @@ class FavouritesPanel(ttk.Frame):
 
     def _clicked(self, _event=None):
         sel = self.listbox.curselection()
-        if sel:
+        if self:
             self.on_select(self.favs[sel[0]])
 
     def save_current(self):
@@ -201,7 +201,7 @@ class TrendsTab(ttk.Frame):
             return left + (right - left) * (t - tmin).total_seconds() / span
 
         def y_for(v):
-            return bottom - (bottom - top) * v / ???
+            return bottom - (bottom - top) * v / top_value
 
         c.create_line(left, top, left, bottom)
         c.create_line(left, bottom, right, bottom)

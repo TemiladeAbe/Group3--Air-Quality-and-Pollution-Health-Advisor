@@ -1,7 +1,9 @@
 import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
-
+from modules.storage import LocationHistoryStore
+from components.analysis_ui import AnalysisFrame
+from components.history_ui import TrendsTab
 from components.forecast_ui import ForecastPanel
 from modules.air_quality import (
     AirQualityClient,
@@ -86,6 +88,9 @@ class App(tk.Tk):
         notebook = ttk.Notebook(self)
         notebook.pack(fill="both", expand=True)
         notebook.add(CheckFrame(notebook), text="Check")
+        self.store = LocationHistoryStore()
+        notebook.add(AnalysisFrame(notebook), text="Analysis")
+        notebook.add(TrendsTab(notebook, self.store), text="Trends")
 
 
 if __name__ == "__main__":
