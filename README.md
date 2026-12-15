@@ -1,55 +1,135 @@
-# Group3-Air Quality & Pollution Health Advisor
-Collaborative python project by our group
+🌍 Air Quality & Pollution Health Advisor
 
-# Air Quality & Pollution Health Advisor
+A Python Desktop Application for Air Quality Monitoring and Health Awareness
 
-A Python desktop app (Tkinter) that shows air quality for any location and explains in plain language what it means for your health.
+📌 About the Project
 
-## Features
-- Enter a location and see current and forecast air quality (PM2.5, PM10, ozone, nitrogen dioxide)
-- Health verdict: is it safe to go outside?
-- Cleanest time of day and protective advice (mask, windows, indoor air)
-- AI explanation (Gemini API) with extra care for children, the elderly and people with asthma
-- Compare two locations with a chart
-- Save favourite locations and past readings (JSON/CSV) and view Trends
+The Air Quality & Pollution Health Advisor is a collaborative Python project developed by Group 3 as part of the Python Advanced Class.
 
-## Tech Stack
-Python, Tkinter, Requests, JSON/CSV, Date/Time, Open-Meteo Air Quality API, Gemini API
+The application provides users with air quality information for different locations and explains what the readings mean for their health. It is designed to promote environmental awareness by helping users understand pollution levels, assess potential health risks, and make informed decisions about their outdoor activities.
 
-## Python Concepts Used
-- **OOP:** AirQualityClient, AirReading, HealthRiskAnalyzer, GeminiAdvisor, LocationHistoryStore
-- **File handling:** saving favourites and readings in JSON/CSV
-- **Exception handling:** invalid locations, missing data, network and API errors
-- **Regex:** validating coordinates, location, numeric values and dates
+Built with Python and Tkinter, the application combines air quality data, health risk analysis, and AI-powered explanations in a user-friendly desktop interface.
 
-## Project Structure
-```
+✨ Key Features
+
+- Air Quality Monitoring: Enter a location to view current and forecast air quality readings, including PM2.5, PM10, ozone, and nitrogen dioxide.
+- Health Risk Assessment: Provides health verdicts to help users understand whether outdoor conditions may be suitable.
+- Protective Recommendations: Offers advice on protective measures, including mask use, ventilation, and indoor air quality.
+- AI-Powered Explanations: Uses the Gemini API to provide easy-to-understand explanations of air quality readings, with additional consideration for children, older adults, and people with asthma.
+- Location Comparison: Allows users to compare air quality between two locations using charts.
+- History and Favourites: Saves favourite locations and previous readings using JSON/CSV file storage.
+- Trends Analysis: Allows users to review historical air quality readings and observe trends.
+
+🛠️ Technology Stack
+
+The project uses the following technologies and tools:
+
+- Python: Core programming language.
+- Tkinter: Desktop graphical user interface.
+- Requests: API communication and data retrieval.
+- JSON/CSV: Data storage and file handling.
+- Open-Meteo Air Quality API: Air quality data source.
+- Gemini API: AI-powered explanations and recommendations.
+- Date and Time: Date and time management.
+
+💻 Python Concepts Applied
+
+This project demonstrates the practical application of several Python programming concepts:
+
+1. Object-Oriented Programming (OOP)
+
+Classes and objects are used to organise application components and responsibilities, including:
+
+- AirQualityClient
+- AirReading
+- HealthRiskAnalyzer
+- GeminiAdvisor
+- LocationHistoryStore
+
+2. File Handling
+
+JSON and CSV are used to save favourite locations, previous readings, and historical information.
+
+3. Exception Handling
+
+The application handles potential errors such as invalid locations, missing data, network problems, and API errors.
+
+4. Regular Expressions (Regex)
+
+Regex is used for validating coordinates, locations, numerical values, and dates.
+
+📁 Project Structure
+
 Group3-Python-Project/
-├── app.py          # main app
-├── modules/        # logic (analyzer, advisor, compare, storage)
-├── components/     # Tkinter UI tabs
-├── utils/          # helpers and validators
-└── tests/          # unit tests
-```
+│
+├── app.py
+├── modules/
+│   ├── analyzer
+│   ├── advisor
+│   ├── compare
+│   └── storage
+│
+├── components/
+│   └── Tkinter UI tabs
+│
+├── utils/
+│   └── Helpers and validators
+│
+└── tests/
+    └── Unit tests
 
-## Setup
-1. Clone the repo:
-   `git clone <repo-url>`
-2. Install requirements:
-   `pip install requests`
-3. Set your Gemini API key (see the code for the variable name).
-4. Run the app:
-   `python app.py`
+⚙️ Installation and Setup
 
-## Run Tests
-`python -m unittest`  (or `pytest`, whichever your tests use)
+Follow these steps to set up the project locally.
 
-## Team
-Group 3, split into five pairs:
-- Pair 1: data and input
-- Pair 2: readings and display
-- Pair 3: health analysis
-- Pair 4: AI explanation and Compare tab
-- Pair 5: saving history and Trends tab
+1. Clone the repository
 
-Add the member names here.
+git clone <repository-url>
+
+2. Navigate to the project directory
+
+cd Group3-Python-Project
+
+3. Install the required dependency
+
+pip install requests
+
+4. Configure the Gemini API key
+
+Set up your Gemini API key using the variable specified in the application code. Keep your API key private and do not upload it to GitHub.
+
+5. Run the application
+
+python app.py
+
+🧪 Running Tests
+
+To run the project's unit tests, use:
+
+python -m unittest
+
+👥 Project Team
+
+This project was developed collaboratively by Group 3, organised into five pairs with the following responsibilities:
+
+- Pair 1: Data and Input
+- Pair 2: Readings and Display
+- Pair 3: Health Analysis
+- Pair 4: AI Explanation and Compare Tab
+- Pair 5: Saving History and Trends Tab
+
+Team Members
+
+Aderonke
+Richard
+Samuel
+Divine
+Oma
+
+🎯 Project Objective
+
+The main objective of this project is to demonstrate the practical application of advanced Python programming concepts in developing a desktop application that provides accessible air quality information and health-related guidance.
+
+---
+
+Developed by Group 3 | Python Advanced Class
