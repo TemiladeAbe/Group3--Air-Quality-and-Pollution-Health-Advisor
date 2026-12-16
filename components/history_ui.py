@@ -87,10 +87,14 @@ class FavouritesPanel(ttk.Frame):
         self.refresh()
         if self.on_change:
             self.on_change()
+       
 
 
 class TrendsTab(ttk.Frame):
     """Trends tab: pick saved location, optional start date, chart + table + CSV + advice."""
+    PAD_L, PAD_R, PAD_T, PAD_B = 45, 15, 28, 30
+    COLOURS = {"aqi": "#1f77b4", "pm2_5": "#e07b00", "pm10": "#2ca02c"}
+    
 
     def __init__(self, parent, store):
         super().__init__(parent, padding=8)
@@ -165,9 +169,7 @@ class TrendsTab(ttk.Frame):
             return
         self._draw_chart()
         self._fill_table()
-        self.fill_advice(adv)
-    PAD_L, PAD_R, PAD_T, PAD_B = 45, 15, 28, 30
-    COLOURS = {"aqi": "#1f77b4", "pm2_5": "#e07b00", "pm10": "#2ca02c"}
+        self._fill_advice(adv)
 
     def _draw_chart(self):
         c = self.chart
